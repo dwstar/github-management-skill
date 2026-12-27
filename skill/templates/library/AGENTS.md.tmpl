@@ -1,0 +1,13 @@
+# Development Instructions ({{REPO_NAME}} — Library Repository)
+
+## API and Versioning Standards
+
+- Keep the public API minimal, well-typed, and backward-compatible within a major version.
+- Follow SemVer for releases and document breaking changes explicitly.
+- Avoid introducing unnecessary runtime dependencies.
+
+## Safety Rules
+
+- Never commit credentials, private keys, or test fixtures containing real secrets.
+- Add unit and regression tests for every public behavior change.
+- Review exact staged diffs before committing.

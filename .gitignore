@@ -1,0 +1,30 @@
+# OS housekeeping
+.DS_Store
+._*
+
+# Temporary and log files
+*.tmp
+*.log
+*.swp
+*.swo
+*~
+
+# Python build and cache artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local build and test scratch directories
+.tmp/
+build/
+dist/
+
+# Sensitive credential files (defense-in-depth; never commit secrets)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519

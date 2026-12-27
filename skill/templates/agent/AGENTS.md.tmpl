@@ -1,0 +1,13 @@
+# Development Instructions ({{REPO_NAME}} — Agent Repository)
+
+## Architecture and Boundaries
+
+- Document agent capabilities, tool permissions, and failure modes explicitly.
+- Keep prompts, policies, and tool adapters modular and testable.
+- Fail closed on invalid configuration or missing required inputs.
+
+## Safety Rules
+
+- Never hardcode API keys, tokens, or account credentials in prompts or code.
+- Keep destructive or external side-effect actions gated behind explicit approval.
+- Add automated tests covering boundary conditions and failure handling.

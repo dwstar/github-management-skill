@@ -1,0 +1,122 @@
+{
+  "policy_version": "1.0",
+  "visibility_profiles": {
+    "public": {
+      "history_scope": "full",
+      "recent_commit_limit": 0,
+      "block_classifications": [
+        "confirmed secret",
+        "detected issue",
+        "suspected issue"
+      ]
+    },
+    "private": {
+      "history_scope": "recent",
+      "recent_commit_limit": 20,
+      "block_classifications": [
+        "confirmed secret",
+        "detected issue"
+      ]
+    }
+  },
+  "sensitive_file_rules": [
+    {
+      "id": "FILE_ENV",
+      "classification": "detected issue",
+      "patterns": [
+        "**/.env",
+        "**/.env.*"
+      ],
+      "exclude_basenames": [
+        ".env.example",
+        ".env.sample",
+        ".env.template",
+        ".env.dist"
+      ],
+      "message": "Environment file may contain local secrets or credentials."
+    },
+    {
+      "id": "FILE_PRIVATE_KEY_EXT",
+      "classification": "detected issue",
+      "patterns": [
+        "**/*.pem",
+        "**/*.key",
+        "**/*.p12",
+        "**/*.pfx",
+        "**/*.p8",
+        "**/*.jks",
+        "**/*.keystore"
+      ],
+      "exclude_basenames": [],
+      "message": "Private key or keystore file must not be committed."
+    },
+    {
+      "id": "FILE_SSH_KEY",
+      "classification": "detected issue",
+      "patterns": [
+        "**/id_rsa",
+        "**/id_ed25519",
+        "**/id_dsa",
+        "**/id_ecdsa"
+      ],
+      "exclude_basenames": [],
+      "message": "SSH private key filename detected."
+    },
+    {
+      "id": "FILE_CREDENTIAL_CONFIG",
+      "classification": "detected issue",
+      "patterns": [
+        "**/.netrc",
+        "**/.npmrc",
+        "**/.pypirc",
+        "**/credentials.json"
+      ],
+      "exclude_basenames": [],
+      "message": "Credential configuration file detected."
+    }
+  ],
+  "secret_content_rules": [
+    {
+      "id": "SEC_PRIVATE_KEY_HEADER",
+      "classification": "confirmed secret",
+      "regex": "-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----",
+      "message": "PEM private key block detected."
+    },
+    {
+      "id": "SEC_GITHUB_TOKEN",
+      "classification": "confirmed secret",
+      "regex": "\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\\b|\\bgithub_pat_[A-Za-z0-9_]{20,}\\b",
+      "message": "GitHub personal access or app token pattern detected."
+    },
+    {
+      "id": "SEC_AWS_ACCESS_KEY",
+      "classification": "confirmed secret",
+      "regex": "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b",
+      "message": "AWS access key ID pattern detected."
+    },
+    {
+      "id": "SEC_PROVIDER_API_KEY",
+      "classification": "confirmed secret",
+      "regex": "\\bsk-(?:live|test|proj|ant-api03)-[A-Za-z0-9_-]{16,}\\b|\\bxox[baprs]-[A-Za-z0-9-]{10,}\\b|\\bAIza[0-9A-Za-z_-]{35}\\b",
+      "message": "Third-party service API token pattern detected."
+    },
+    {
+      "id": "SEC_GENERIC_CREDENTIAL_ASSIGNMENT",
+      "classification": "suspected issue",
+      "regex": "(?i)\\b(?:api_key|apikey|secret_key|access_token|auth_token|client_secret|db_password|private_token|password)\\s*[:=]\\s*[\"']?[A-Za-z0-9/+._-]{16,}[\"']?",
+      "message": "Potential hardcoded credential assignment detected."
+    }
+  ],
+  "placeholder_substrings": [
+    "example",
+    "placeholder",
+    "changeme",
+    "replace_me",
+    "your_",
+    "dummy",
+    "sample",
+    "xxxxxxxx",
+    "<your",
+    "TODO"
+  ]
+}

@@ -1,0 +1,109 @@
+# GitHub Management Skill
+
+A local-first Skill for standardizing and securing an existing Git repository across Codex, Cursor, and Claude. It supports repository types such as Skill, Agent, Project, and Library—treating Repository Type and Visibility as separate user-provided inputs rather than inferring them from the repository name—while keeping GitHub account ownership and remote operations under the user's control.
+
+## Repository structure
+
+```text
+github-management-skill/
+├── skill/                          # Installable Skill package
+│   ├── SKILL.md
+│   ├── scripts/
+│   ├── policies/
+│   └── templates/
+├── tools/                          # Development/install-time builder and validator
+├── tests/                          # Development/test-only material
+├── docs/                           # Development and project documentation
+├── README.md
+├── AGENTS.md
+├── skill-manifest.yaml
+├── install.sh
+├── uninstall.sh
+└── LICENSE
+```
+
+The `skill/` directory is the package payload. `tools/`, `tests/`, `docs/`, and repository-root governance files are not installed.
+
+The installed Skill root corresponds to `skill/`: `skill/SKILL.md` is the sole runtime entrypoint and behavior specification, with supporting directories alongside it. See [packaging and versioning](docs/versioning-and-packaging.md) for path mapping and version metadata.
+
+## Workflow overview
+
+When invoked against an existing local clone, the Skill follows a strict local-first sequence (defined in full in `skill/SKILL.md`):
+
+1. Verify the local Git repository and read-only remote connectivity.
+2. Ask the user for Repository Type (`Skill`, `Agent`, `Project`, or `Library`) and intended Visibility (`Public` or `Private`).
+3. Propose and apply repository standards without overwriting or deleting existing content silently.
+4. Run security checks across working-tree files, staged changes, and relevant Git history.
+5. Present the exact staged diff and audit summary for review, commit only after explicit confirmation, and leave `git push` to the user.
+
+## GitHub and Git boundaries
+
+The user manually creates the GitHub repository, configures SSH, and clones the repository. The Skill may verify the local repository and read-only remote connectivity. The user manually pushes changes.
+
+The Skill does not use the GitHub API or GitHub CLI (`gh`). It never creates or clones GitHub repositories, pushes to remotes, changes Public/Private visibility, manages GitHub accounts/tokens/SSH configuration, or performs destructive Git operations.
+
+Remote verification may use `git remote -v`, `git remote get-url origin`, and `git ls-remote origin`. An empty remote with no refs is not by itself a connection failure.
+
+| Responsibility | Owner |
+|---|---|
+| Create GitHub repository | User |
+| Clone repository | User |
+| Configure SSH and manage GitHub accounts | User |
+| Verify local repository and read-only remote connectivity | Skill |
+| Apply repository standards (non-destructively) | Skill |
+| Audit working tree, staged changes, and relevant history | Skill |
+| Review proposed changes | Skill |
+| Create Git commit | Skill (with explicit approval) |
+| Push to remote | User |
+
+## Package inclusion rule
+
+The installer reads `skill-manifest.yaml` as its single source of truth.
+
+- Approved directories (`skill/scripts/`, `skill/policies/`, and `skill/templates/`) are included automatically after validation.
+- `skill/SKILL.md` is explicitly listed as the package entrypoint.
+- A new file inside an approved directory normally does not require a Manifest edit.
+- A new Skill directory or standalone Skill file requires a Manifest update and corresponding tests.
+- Experiments and test fixtures belong outside `skill/`.
+- Unsafe files, symlinks, path traversal, and unknown file types fail validation.
+- Only known housekeeping files are excluded.
+
+See `AGENTS.md` for the maintenance rule and validation requirements.
+
+## Versioning
+
+`skill.version` is the version of the installable Skill package. It does not track every Source Repository edit.
+
+The version changes only when a tested package release is published, following SemVer. `manifest_schema_version` is separate and changes only when the Manifest format changes. Development commits may contain unreleased changes while the package version remains unchanged.
+
+Any package marked `draft` is rejected by `install.sh` by default unless `--allow-draft` is passed explicitly for development or testing.
+
+## Installation model
+
+The package is copied to:
+
+```text
+~/.dwstar/skills/github-management-skill/
+```
+
+Harness-specific skill directories point to this one shared installation, for example:
+
+- Codex: `~/.agents/skills/github-management-skill`
+- Cursor: `~/.cursor/skills/github-management-skill`
+- Claude: `~/.claude/skills/github-management-skill`
+
+The Source Repository is the development source, not the installed package. The installed Skill must work if the Source Repository is unavailable.
+
+Common commands:
+
+```bash
+./install.sh --dry-run    # Preview validated payload and harness links
+./install.sh              # Install released package atomically
+./install.sh --upgrade    # Atomically upgrade a verified installation
+./uninstall.sh            # Safely remove verified package and owned links
+./tests/run_all.sh        # Run full isolated test suite
+```
+
+## Current status
+
+Package version `0.1.0` is marked `released` in `skill-manifest.yaml`. The manifest validator, atomic installer/uninstaller, read-only repository and remote verifiers, repository type templates, layered security policies, deterministic security audit engine, and staged-fingerprint commit guard are implemented and covered by automated tests.
