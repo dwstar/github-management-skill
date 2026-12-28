@@ -33,8 +33,35 @@ When invoked against an existing local clone, the Skill follows a strict local-f
 1. Verify the local Git repository and read-only remote connectivity.
 2. Ask the user for Repository Type (`Skill`, `Agent`, `Project`, or `Library`) and intended Visibility (`Public` or `Private`).
 3. Propose and apply repository standards without overwriting or deleting existing content silently.
-4. Run security checks across working-tree files, staged changes, and relevant Git history.
-5. Present the exact staged diff and audit summary for review, commit only after explicit confirmation, and leave `git push` to the user.
+4. Optionally run an advisory Gitleaks probe, baseline historical findings, and install local `pre-commit` / `pre-push` hooks after explicit confirmation.
+5. Run security checks across working-tree files, staged changes, and relevant Git history. Staged Gitleaks findings block commit; history findings are reported and baselined.
+6. Present the exact staged diff and audit summary for review, commit only after explicit confirmation, and leave `git push` to the user. When installed, the local `pre-push` hook is the publication gate.
+
+## Prerequisites
+
+The Skill itself does not install host tools. Before using the Gitleaks gates, install [Gitleaks](https://github.com/gitleaks/gitleaks) on the local machine and confirm it is on `PATH`.
+
+macOS with Homebrew:
+
+```bash
+brew install gitleaks
+gitleaks version
+```
+
+Linux or other platforms: install a Gitleaks release from the upstream project, then confirm:
+
+```bash
+command -v gitleaks
+gitleaks version
+```
+
+If Gitleaks is installed outside `PATH`, point the Skill at the binary:
+
+```bash
+export GMS_GITLEAKS_BIN="/absolute/path/to/gitleaks"
+```
+
+The Skill detects a missing scanner and reports the install steps. It does not run `brew install` or download Gitleaks automatically. Staged and `pre-push` gates fail closed until Gitleaks is available.
 
 ## GitHub and Git boundaries
 
@@ -49,12 +76,14 @@ Remote verification may use `git remote -v`, `git remote get-url origin`, and `g
 | Create GitHub repository | User |
 | Clone repository | User |
 | Configure SSH and manage GitHub accounts | User |
+| Install Gitleaks on the local machine | User |
 | Verify local repository and read-only remote connectivity | Skill |
 | Apply repository standards (non-destructively) | Skill |
+| Install local `.git/hooks` after confirmation | Skill |
 | Audit working tree, staged changes, and relevant history | Skill |
 | Review proposed changes | Skill |
 | Create Git commit | Skill (with explicit approval) |
-| Push to remote | User |
+| Push to remote | User, locally gated by `pre-push` when installed |
 
 ## Package inclusion rule
 
@@ -106,4 +135,4 @@ Common commands:
 
 ## Current status
 
-Package version `0.1.0` is marked `released` in `skill-manifest.yaml`. The manifest validator, atomic installer/uninstaller, read-only repository and remote verifiers, repository type templates, layered security policies, deterministic security audit engine, and staged-fingerprint commit guard are implemented and covered by automated tests.
+Package version `0.1.0` is marked `released` in `skill-manifest.yaml`. The manifest validator, atomic installer/uninstaller, read-only repository and remote verifiers, repository type templates, layered security policies, deterministic security audit engine, Gitleaks gates, local hook installer, and staged-fingerprint commit guard are implemented and covered by automated tests. Runtime Gitleaks is an external host tool; staged and pre-push gates fail closed when it is missing.

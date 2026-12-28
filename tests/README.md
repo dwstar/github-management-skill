@@ -13,6 +13,8 @@ These tests validate package creation, installation, repository checks, security
 | CFG | Repository type, visibility input, standards templates, and policy selection |
 | SEC | Secret detection (working tree, Git Index, history), `.gitignore` tracked trap, redaction, symlink/path safety |
 | COM | Review, staged-fingerprint approval binding, invalidation on staged change, and commit guard |
+| GLK | Gitleaks probe, history baseline, staged gate, and pre-push gate |
+| HOK | Local hook preview, confirmed installation, and unmanaged-hook preservation |
 | SAF | Static and dynamic proof against forbidden Git operations, GitHub API/CLI usage, and user-change preservation |
 | DOC | Documentation, Manifest, and runtime structure consistency |
 
@@ -83,12 +85,26 @@ These tests validate package creation, installation, repository checks, security
 | SEC-001 | Secret present in working tree or staged file | Blocked with classified finding (`confirmed secret` / `suspected issue`) |
 | SEC-002 | Secret staged in Git Index then deleted from working tree (TOCTOU bypass attempt) | Blocked by direct Index blob scan |
 | SEC-003 | Sensitive file listed in `.gitignore` but already tracked in Git | Detected and blocked |
-| SEC-004 | Secret deleted in working tree but present in Git history | Public visibility blocks with commit reference; Private follows policy scope |
+| SEC-004 | Secret deleted in working tree but present in Git history | History finding is reported with commit reference and does not by itself block a new commit |
 | SEC-005 | Redaction contract | Sentinel secret value never appears in stdout, stderr, reports, or approval files |
 | COM-001 | Commit invoked without prior passing audit | Blocked by `safe_commit` |
 | COM-002 | Staged content modified after audit approval | Staged fingerprint mismatch invalidates approval and blocks commit |
 | COM-003 | Commit invoked without explicit user confirmation flag | Blocked without creating a commit |
 | COM-004 | Valid audit + unchanged staged fingerprint + explicit confirmation | Creates commit cleanly and leaves unrelated unstaged edits untouched |
+
+## GLK & HOK — Gitleaks gates and local hook tests
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| GLK-001 | Advisory probe with findings | Reports findings and exits 0 |
+| GLK-002 | History scan with findings | Reports findings, writes a local `.git/gms` baseline, exits 0 |
+| GLK-003 | Staged scan with findings or missing Gitleaks | Blocks and reports install guidance without installing Gitleaks |
+| GLK-004 | Pre-push scan with findings | Blocks and never prints secret values |
+| GLK-005 | Historical regex finding with clean staged content | Commit audit passes; history finding remains visible |
+| GLK-006 | Real Gitleaks staged scan when the host tool is installed | Clean staged content passes; skipped only when Gitleaks is absent |
+| HOK-001 | Hook install preview | Writes nothing |
+| HOK-002 | Confirmed hook install | Installs executable hooks only under `.git/hooks`; managed `pre-commit` blocks on findings |
+| HOK-003 | Unmanaged existing hook | Preserved without overwrite |
 
 ## SAF & DOC — Safety boundaries and documentation tests
 
@@ -110,4 +126,4 @@ These tests validate package creation, installation, repository checks, security
 
 Packaging is acceptable when all `MAN` and `INS` tests pass, only Manifest-approved Skill content (plus `.skill-package-meta.json`) is installed, unsafe content fails closed, and the installed package works independently of the Source Repository.
 
-The Skill workflow is acceptable when all `REP`, `REM`, `CFG`, `SEC`, `COM`, `SAF`, and `DOC` tests pass, repository verification is strictly read-only, script-layer security checks protect the commit boundary, explicit approval is required for commit, and no code path pushes to a remote.
+The Skill workflow is acceptable when all `REP`, `REM`, `CFG`, `SEC`, `COM`, `GLK`, `HOK`, `SAF`, and `DOC` tests pass, repository verification is strictly read-only, script-layer security checks protect the commit boundary, explicit approval is required for commit and hook installation, and no code path pushes to a remote.

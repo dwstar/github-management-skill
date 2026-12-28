@@ -22,7 +22,16 @@ from harness_manager import install_skill
 from manifest_parser import load_manifest_file
 from package_builder import collect_and_validate_package
 
+TESTS_DIR = Path(__file__).resolve().parent
+if str(TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(TESTS_DIR))
+
+from gitleaks_stub import install_gitleaks_stub, with_gitleaks_stub
+
 APPLY_STANDARDS = REPO_ROOT / "skill" / "scripts" / "apply_standards.py"
+
+
+_GITLEAKS_STUB: Path | None = None
 
 
 def _git_env() -> dict[str, str]:
@@ -31,6 +40,8 @@ def _git_env() -> dict[str, str]:
     env["GIT_AUTHOR_EMAIL"] = "test@example.com"
     env["GIT_COMMITTER_NAME"] = "Test User"
     env["GIT_COMMITTER_EMAIL"] = "test@example.com"
+    if _GITLEAKS_STUB is not None:
+        env = with_gitleaks_stub(env, _GITLEAKS_STUB)
     return env
 
 
@@ -48,6 +59,8 @@ class TestStandardsAndDocumentation(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="gms-cfg-doc-test-")
         self.tmp_path = Path(self._tmp.name)
+        global _GITLEAKS_STUB
+        _GITLEAKS_STUB = install_gitleaks_stub(self.tmp_path / "stub-bin")
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -212,7 +225,12 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             "scripts/apply_standards.py",
             "scripts/security_audit.py",
             "scripts/safe_commit.py",
+            "scripts/gitleaks_scan.py",
+            "scripts/install_hooks.py",
             "templates/common/gitignore.tmpl",
+            "templates/gitleaks/gitleaks.toml.tmpl",
+            "templates/githooks/pre-commit.tmpl",
+            "templates/githooks/pre-push.tmpl",
             "templates/common/README.md.tmpl",
             "templates/skill/SKILL.md.tmpl",
             "templates/skill/AGENTS.md.tmpl",

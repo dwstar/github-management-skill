@@ -20,6 +20,12 @@ if str(TOOLS_DIR) not in sys.path:
 
 from harness_manager import install_skill
 
+TESTS_DIR = Path(__file__).resolve().parent
+if str(TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(TESTS_DIR))
+
+from gitleaks_stub import install_gitleaks_stub, with_gitleaks_stub
+
 VERIFY_REPO = REPO_ROOT / "skill" / "scripts" / "verify_repo.sh"
 VERIFY_REMOTE = REPO_ROOT / "skill" / "scripts" / "verify_remote.sh"
 SECURITY_AUDIT = REPO_ROOT / "skill" / "scripts" / "security_audit.py"
@@ -31,6 +37,9 @@ SENTINEL_PEM_HEADER = "-----BEGIN " + "RSA PRIVATE KEY-----"
 SENTINEL_PASSWORD = "UltraSecretValue9988776655"
 
 
+_GITLEAKS_STUB: Path | None = None
+
+
 def _git_env(extra_path: Path | None = None) -> dict[str, str]:
     env = os.environ.copy()
     env["GIT_AUTHOR_NAME"] = "Test User"
@@ -39,6 +48,8 @@ def _git_env(extra_path: Path | None = None) -> dict[str, str]:
     env["GIT_COMMITTER_EMAIL"] = "test@example.com"
     if extra_path is not None:
         env["PATH"] = f"{extra_path}:{env.get('PATH', '')}"
+    if _GITLEAKS_STUB is not None:
+        env = with_gitleaks_stub(env, _GITLEAKS_STUB)
     return env
 
 
@@ -57,6 +68,9 @@ class TestSecurityCommitAndSafety(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory(prefix="gms-sec-com-test-")
         self.tmp_path = Path(self._tmp.name)
         self.approval_dir = self.tmp_path / "approvals"
+        self.gitleaks_stub = install_gitleaks_stub(self.tmp_path / "stub-bin")
+        global _GITLEAKS_STUB
+        _GITLEAKS_STUB = self.gitleaks_stub
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -205,7 +219,7 @@ class TestSecurityCommitAndSafety(unittest.TestCase):
             )
         )
 
-    def test_sec_004_deleted_secret_in_git_history_blocked_for_public(self) -> None:
+    def test_sec_004_deleted_secret_in_git_history_reported_without_blocking_commit(self) -> None:
         repo, _ = self._new_repo("sec004")
         key_file = repo / "old_key.txt"
         key_file.write_text(f"{SENTINEL_PEM_HEADER}\nfakebody\n", encoding="utf-8")
@@ -218,9 +232,10 @@ class TestSecurityCommitAndSafety(unittest.TestCase):
         _git(repo, "commit", "-m", "Remove key file")
 
         proc = self._run_audit(repo, "public")
-        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr + proc.stdout)
         data = json.loads(proc.stdout)
-        self.assertFalse(data["audit_passed"])
+        self.assertTrue(data["audit_passed"])
+        self.assertFalse(data["history_findings_block_commit"])
         hist_findings = [
             f for f in data["findings"]
             if f["location"] == "git_history" and f["classification"] == "confirmed secret"
@@ -307,6 +322,7 @@ class TestSecurityCommitAndSafety(unittest.TestCase):
             REPO_ROOT / "uninstall.sh",
             *sorted((REPO_ROOT / "tools").glob("*.py")),
             *sorted((REPO_ROOT / "skill" / "scripts").glob("*")),
+            *sorted((REPO_ROOT / "skill" / "templates").rglob("*.tmpl")),
         ]
         for path in script_files:
             if not path.is_file():

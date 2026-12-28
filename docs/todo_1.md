@@ -111,8 +111,22 @@ skill-manifest.yaml
 
 ## 6. 待决事项
 
-- [ ] 确认 v2.0 是替换当前 local-first Skill，还是在现有边界上增量扩展
-- [ ] 确认第 19 节目录树作废，改为映射到现有 `skill/scripts`、`skill/policies`、`skill/templates`
-- [ ] 确认运行时策略格式：继续 JSON，或为 YAML 更新 Manifest 白名单与测试
-- [ ] 确认是否允许 Skill 向目标仓库安装 hooks / 本地安全控制
-- [ ] 若采纳 v2.0 产品边界，列出必须同步修改的治理文件：`AGENTS.md`、`README.md`、`skill/SKILL.md`、`skill-manifest.yaml`、`tests/README.md` 及相关测试
+- [x] 确认 v2.0 是替换当前 local-first Skill，还是在现有边界上增量扩展：本次只在现有边界上增加 Gitleaks、发布前扫描和本地 hook
+- [x] 确认第 19 节目录树作废，改为映射到现有 `skill/scripts`、`skill/policies`、`skill/templates`
+- [x] 确认运行时策略格式：继续 JSON
+- [x] 确认是否允许 Skill 向目标仓库安装 hooks / 本地安全控制：允许，但只装到本地 `.git/hooks/`，不提交
+- [x] 发布门禁只靠 `pre-push` hook
+- [ ] 若后续采纳完整 v2.0 产品边界，再改治理文件中的建仓、可见性和 push 边界
+
+## 7. 本次已落地的增量
+
+现有 Skill 原本已经支持配置已有仓库：校验已 clone 的本地仓库、只读检查远程、按类型补标准文件、保留已有内容、审计后经确认提交。它不会 `git init`，也不会创建远程仓库。
+
+本次在该基础上增加：
+
+- `scripts/gitleaks_scan.py`：`probe` / `history` 降级报告，`staged` / `push` 失败即阻断
+- `scripts/install_hooks.py`：预览后经确认安装本地 `pre-commit` 与 `pre-push`
+- 模板：`templates/gitleaks/gitleaks.toml.tmpl`、`templates/githooks/*.tmpl`
+- 历史发现改为报告并写入本地 `.git/gms/` 基线，不再单独阻断新提交
+- 文档与测试同步更新
+- Gitleaks 仍由用户自行安装；README 与 Skill 只提供检测和安装指引，不自动执行安装

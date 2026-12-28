@@ -23,6 +23,12 @@ from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from gitleaks_scan import GitleaksScanError, run_gitleaks_scan
+
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 RULES_PATH = SKILL_ROOT / "policies" / "rules.json"
 DEFAULT_APPROVAL_TTL_SECONDS = 1800
@@ -442,8 +448,21 @@ def run_security_audit(
                     ):
                         _add(f)
 
-    blocking_findings = [f for f in findings if f.classification in block_set]
-    audit_passed = len(blocking_findings) == 0
+    gitleaks_staged: dict[str, Any]
+    gitleaks_history: dict[str, Any]
+    try:
+        gitleaks_staged = run_gitleaks_scan(toplevel, "staged")
+        gitleaks_history = run_gitleaks_scan(toplevel, "history")
+    except GitleaksScanError as exc:
+        raise SecurityAuditError(str(exc)) from exc
+
+    blocking_findings = [
+        f
+        for f in findings
+        if f.classification in block_set and f.location != "git_history"
+    ]
+    gitleaks_blocked = gitleaks_staged.get("status") == "blocked"
+    audit_passed = len(blocking_findings) == 0 and not gitleaks_blocked
     staged_fingerprint, staged_change_count = compute_staged_fingerprint(toplevel)
 
     approval_file_str: str | None = None
@@ -497,8 +516,13 @@ def run_security_audit(
         "staged_change_count": staged_change_count,
         "approval_file": approval_file_str,
         "counts": counts,
-        "blocking_count": len(blocking_findings),
+        "blocking_count": len(blocking_findings) + (1 if gitleaks_blocked else 0),
         "findings": [asdict(f) for f in findings],
+        "history_findings_block_commit": False,
+        "gitleaks": {
+            "staged": gitleaks_staged,
+            "history": gitleaks_history,
+        },
         "disclaimer": (
             "Passing automated security checks does not guarantee a repository is completely secure. "
             "Selected visibility is user-provided and unverified."

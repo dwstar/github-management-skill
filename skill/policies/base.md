@@ -4,7 +4,7 @@ This policy applies to all repositories regardless of Repository Type or Visibil
 
 ## Machine-Readable Rule Source
 
-Deterministic security checks are driven by `policies/rules.json` relative to the installed Skill root and enforced by `scripts/security_audit.py` and `scripts/safe_commit.py`.
+Deterministic security checks are driven by `policies/rules.json` relative to the installed Skill root and enforced by `scripts/security_audit.py` and `scripts/safe_commit.py`. Gitleaks gates are enforced by `scripts/gitleaks_scan.py`.
 
 ## Finding Classifications
 
@@ -23,3 +23,10 @@ Every audit finding must be classified into one of four categories:
 4. **Staged Fingerprint Binding**: Security approval is bound to the exact SHA-256 fingerprint of the staged Git Index. Any staged change after approval invalidates the approval and requires a fresh audit and confirmation.
 5. **No Automatic History Rewrite**: If a secret is found in Git history, stop and instruct the user on remediation; never run destructive Git commands automatically.
 6. **No Absolute Security Claims**: Passing automated checks reduces risk but does not guarantee a repository is completely free of sensitive data.
+7. **Gitleaks Gate Modes**:
+   - `probe`: advisory only, used before the user confirms local hook installation.
+   - `history`: first-time or full-history scan reports findings and writes a local baseline under `.git/gms/`; it does not block commit by itself.
+   - `staged`: pre-commit / staged-diff scan; missing Gitleaks, scanner failure, or any finding blocks commit.
+   - `push`: pre-push publication gate; missing Gitleaks, scanner failure, or any finding blocks the push.
+8. **Local Hooks**: After explicit confirmation, the Skill may install managed `pre-commit` and `pre-push` hooks into the target repository's `.git/hooks/` directory. These hooks are local, not committed, and can be bypassed.
+9. **Redaction**: Gitleaks reports stored or printed by this Skill must omit secret values.

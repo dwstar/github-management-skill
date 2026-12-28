@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# github-management-skill managed hook
+# Local publication gate: scan commits about to be pushed and block on secrets.
+# This hook never publishes commits to a remote.
+set -euo pipefail
+
+SKILL_ROOT='{{SKILL_ROOT}}'
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+
+exec python3 "${SKILL_ROOT}/scripts/gitleaks_scan.py" --repo "${REPO_ROOT}" --mode push --json

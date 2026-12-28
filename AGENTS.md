@@ -104,11 +104,15 @@ A release must pass tests and Manifest validation, confirm all dependencies are 
 
 - The user creates the GitHub remote and clones the repository manually.
 - The Skill does not create GitHub repositories, clone, push, change remote visibility, or manage GitHub accounts/tokens.
+- The Skill may install local hooks that scan on commit or push, but it still never executes `git push`.
 - Remote verification is read-only (`git remote`, `git ls-remote`).
 - Never execute `git push`, including from helper scripts or tests against a real remote.
 - Never run destructive Git commands such as `git reset --hard`, `git clean`, `git rebase`, or force-push.
 - Preserve user changes.
 - Security checks cover working-tree and staged content; history checks follow repository policy.
+- After explicit confirmation, local `pre-commit` and `pre-push` hooks may be installed into the target repository `.git/hooks/` directory. Do not commit those hooks.
+- Staged and pre-push Gitleaks gates fail closed. History and probe scans report findings without blocking commit by themselves.
+- Gitleaks is a user-installed host tool. The Skill may detect that it is missing and report install steps, but it must not install Gitleaks automatically.
 - A security approval becomes invalid if staged content changes.
 - Commit requires explicit user confirmation after reviewing exact staged changes.
 - Do not print detected secret values.

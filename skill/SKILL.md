@@ -1,6 +1,6 @@
 ---
 name: github-management-skill
-description: Standardize and secure existing local Git repositories cloned from GitHub. Use when verifying local repos and read-only SSH remotes, applying repository standards by type, auditing files and Git history for sensitive data, and creating a user-confirmed commit. Does not create GitHub repositories, use GitHub API/CLI, or push changes.
+description: Standardize and secure existing local Git repositories cloned from GitHub. Use when verifying local repos and read-only SSH remotes, applying repository standards by type, running Gitleaks and local hook gates, auditing files and Git history for sensitive data, and creating a user-confirmed commit. Does not create GitHub repositories, use GitHub API/CLI, or push changes.
 ---
 
 # GitHub Management Skill
@@ -24,9 +24,9 @@ Follow these principles at all times:
 2. User-Owned Identity: Never manage or modify GitHub accounts, tokens, or SSH credentials.
 3. Existing Remote: Operate only on an existing repository that the user has already cloned.
 4. Centralized Policies: Apply policies maintained by this Skill.
-5. Repository Independence: Do not copy this Skill's management scripts or policies into target repositories unless explicitly requested.
+5. Repository Independence: Do not copy this Skill's management scripts or policies into target repositories unless explicitly requested. Local Git hooks may be installed into `.git/hooks/` only after explicit confirmation.
 6. Security Before Commit: Complete security checks before creating any commit.
-7. Human Approval: Obtain explicit user confirmation before committing.
+7. Human Approval: Obtain explicit user confirmation before committing or installing local hooks.
 8. No Automatic Push: Never execute `git push`.
 9. Non-destructive Operations: Never silently overwrite or delete existing user content.
 
@@ -38,6 +38,7 @@ Follow these principles at all times:
 - Inspect Git remote configuration and verify connectivity using read-only Git operations.
 - Identify Repository Type and user-provided Visibility as separate inputs.
 - Propose and apply repository standards using Skill-maintained templates where appropriate.
+- Run advisory Gitleaks probe checks, history baseline scans, staged Gitleaks gates, and local hook installation.
 - Audit working-tree files, staged changes, tracked sensitive files, and relevant Git history.
 - Present a full review summary and create a Git commit after explicit user approval.
 
@@ -51,6 +52,7 @@ The Skill must never:
 - Manage GitHub accounts, switch CLI accounts, or handle GitHub authentication tokens.
 - Create or modify SSH keys or `~/.ssh/config`.
 - Change GitHub repository visibility or repository settings.
+- Install Gitleaks or other host tools automatically.
 - Execute `git push`.
 - Rewrite Git history or execute destructive Git operations (such as `git reset --hard`, `git clean`, `git rebase`, or force-push).
 
@@ -99,6 +101,23 @@ Confirm that the remote URL is configured, the SSH host alias and authentication
 
 Do not modify the remote configuration automatically. If the remote is misconfigured or inaccessible, report the issue and wait for the user to fix it.
 
+### Step 2a: Verify Gitleaks Availability
+
+Confirm that Gitleaks is available before relying on staged or pre-push gates:
+
+```bash
+command -v gitleaks
+gitleaks version
+```
+
+If Gitleaks is missing, stop the blocking gates and tell the user to install it. On macOS with Homebrew:
+
+```bash
+brew install gitleaks
+```
+
+If the binary is outside `PATH`, ask the user to set `GMS_GITLEAKS_BIN` to the absolute path. Never install Gitleaks automatically, and never download a Gitleaks binary into the target repository.
+
 ### Step 3: Identify Repository Type
 
 Ask the user to select one of `Skill`, `Agent`, `Project`, or `Library`. Do not infer the repository type from the repository name alone.
@@ -128,15 +147,55 @@ Rules:
 - Preserve unrelated user modifications.
 - Do not copy this Skill's management scripts or policies into the target repository unless explicitly requested.
 
+### Step 5a: Advisory Probe and History Baseline
+
+Before installing hooks, run an advisory probe:
+
+```bash
+scripts/gitleaks_scan.py --repo <target_repo> --mode probe --json
+```
+
+This mode reports findings only. It must not block the workflow or install hooks. If Gitleaks is missing, report that the scanner is unavailable and ask the user to install it; do not treat probe mode as a successful secret scan.
+
+For first-time adoption of an existing repository, run the history baseline scan:
+
+```bash
+scripts/gitleaks_scan.py --repo <target_repo> --mode history --json
+```
+
+History findings are reported and written to a local baseline under `.git/gms/`. They do not by themselves block a new commit. Ask the user to rotate any real leaked credentials.
+
+### Step 5b: Install Local Hooks
+
+Preview hook installation first:
+
+```bash
+scripts/install_hooks.py --repo <target_repo> --json
+```
+
+Show the proposed `.git/hooks/pre-commit` and `.git/hooks/pre-push` files, then install only after explicit user confirmation:
+
+```bash
+scripts/install_hooks.py --repo <target_repo> --apply --confirm-install --json
+```
+
+Rules:
+
+- Install hooks only into the local `.git/hooks/` directory.
+- Do not commit `.git/hooks`.
+- Do not overwrite an unmanaged existing hook.
+- State clearly that local hooks can be bypassed and are not an absolute security boundary.
+
 ### Step 6: Security Check
 
-Run `scripts/security_audit.py --repo <target_repo> --visibility <visibility> --write-approval --json` before committing. This script enforces `policies/rules.json` and inspects:
+Run `scripts/security_audit.py --repo <target_repo> --visibility <visibility> --write-approval --json` before committing. This script enforces `policies/rules.json`, runs the staged Gitleaks gate, and inspects:
 
 1. Working-tree files and unstaged changes.
 2. Exact staged Git Index blobs (via `git cat-file blob`, preventing worktree/index divergence bypasses).
 3. Tracked sensitive files, including files listed in `.gitignore`.
-4. Relevant Git commit history (`Public`: full history; `Private`: recent relevant history).
+4. Relevant Git commit history (`Public`: full history; `Private`: recent relevant history), reported and baselined rather than used as a commit blocker.
 5. Potential API keys, passwords, tokens, and private credentials.
+6. Gitleaks staged scan. Missing Gitleaks, scanner failure, or any staged finding blocks approval.
 
 A file listed in `.gitignore` is not automatically safe: it may already be tracked or committed in history.
 
@@ -178,7 +237,7 @@ git log -1 --oneline
 
 ### Step 9: Finish
 
-Summarize the repository verification, security audit, standards configuration, commit result, and any remaining user actions. Remind the user that pushing is a manual operation. Never execute `git push`.
+Summarize the repository verification, security audit, standards configuration, hook installation, commit result, and any remaining user actions. Remind the user that pushing is a manual operation. If managed hooks are installed, `pre-push` is the local publication gate. Never execute `git push`.
 
 ## 6. Security Rules
 
@@ -188,6 +247,14 @@ Follow the layered security policies inside the installed Skill directory:
 - `policies/public.md`
 - `policies/private.md`
 - `policies/rules.json`
+
+Gitleaks and hook runtime files:
+
+- `scripts/gitleaks_scan.py`
+- `scripts/install_hooks.py`
+- `templates/gitleaks/gitleaks.toml.tmpl`
+- `templates/githooks/pre-commit.tmpl`
+- `templates/githooks/pre-push.tmpl`
 
 If any policy conflicts with a safety requirement in this file, enforce the stricter requirement.
 
@@ -219,7 +286,9 @@ All Skill runtime dependencies (policies, scripts, and templates) are packaged f
 | Verify local repository | Skill |
 | Verify remote connectivity (read-only) | Skill |
 | Apply repository standards | Skill |
+| Probe / history baseline | Skill |
+| Install local hooks | Skill, with explicit approval |
 | Security audit | Skill |
 | Review changes | Skill |
 | Commit | Skill, with explicit approval |
-| Push | User |
+| Push | User, gated locally by `pre-push` when installed |
