@@ -753,6 +753,37 @@ Visibility and security policy are independent.
 
 A public repository is not automatically secure, and a private repository is not automatically protected.
 
+## 13.1 License Governance
+
+The default license is none. Unless the user explicitly selects otherwise, the repository remains all-rights-reserved and no `LICENSE` file is created.
+
+```yaml
+repository_governance:
+  license:
+    default: none
+    default_policy: all-rights-reserved
+    require_explicit_selection: true
+
+    allowed:
+      - none
+      - MIT
+      - Apache-2.0
+      - proprietary
+
+  public_repository:
+    allow_without_license: true
+    require_license_confirmation: true
+    warn_about_public_visibility: true
+```
+
+The Skill must:
+
+- Require an explicit license selection.
+- Never auto-create, overwrite, or delete a `LICENSE` file.
+- Allow a Public repository to remain without a license.
+- Warn that Public visibility makes contents viewable without granting reuse rights when the license is `none`.
+- Require license confirmation before applying standards to a Public repository.
+
 ---
 
 # 14. GitHub Account and Remote Configuration

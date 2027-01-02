@@ -6,7 +6,7 @@
 - `tools/`: development-time packaging, validation, and installation helpers (never installed).
 - `tests/`: development-only tests and fixtures (never installed).
 - `docs/`: design decisions, architecture, packaging, and development notes (never installed).
-- Repository root: `README.md`, `AGENTS.md`, `skill-manifest.yaml`, `install.sh`, `uninstall.sh`, `.gitignore`, and `LICENSE` (never installed).
+- Repository root: `README.md`, `AGENTS.md`, `skill-manifest.yaml`, `install.sh`, `uninstall.sh`, and `.gitignore` (never installed). This Source Repository has no `LICENSE` file; the default policy is all-rights-reserved.
 
 Only files selected by `skill-manifest.yaml` from `package.source_root` (`skill`) enter the installed package, plus the single builder-generated metadata file declared by `installation.generated_metadata_file`.
 

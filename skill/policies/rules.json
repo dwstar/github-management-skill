@@ -1,5 +1,23 @@
 {
-  "policy_version": "1.0",
+  "policy_version": "1.1",
+  "repository_governance": {
+    "license": {
+      "default": "none",
+      "default_policy": "all-rights-reserved",
+      "require_explicit_selection": true,
+      "allowed": [
+        "none",
+        "MIT",
+        "Apache-2.0",
+        "proprietary"
+      ]
+    },
+    "public_repository": {
+      "allow_without_license": true,
+      "require_license_confirmation": true,
+      "warn_about_public_visibility": true
+    }
+  },
   "visibility_profiles": {
     "public": {
       "history_scope": "full",

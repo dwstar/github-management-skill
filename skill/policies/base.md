@@ -30,3 +30,4 @@ Every audit finding must be classified into one of four categories:
    - `push`: pre-push publication gate; missing Gitleaks, scanner failure, or any finding blocks the push.
 8. **Local Hooks**: After explicit confirmation, the Skill may install managed `pre-commit` and `pre-push` hooks into the target repository's `.git/hooks/` directory. These hooks are local, not committed, and can be bypassed.
 9. **Redaction**: Gitleaks reports stored or printed by this Skill must omit secret values.
+10. **Default License**: The default license is `none` with policy `all-rights-reserved`. Allowed values are `none`, `MIT`, `Apache-2.0`, and `proprietary`. Require explicit selection. Never auto-create a `LICENSE` file. Public repositories may remain without a license after confirmation and a public-visibility warning.

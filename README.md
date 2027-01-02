@@ -18,11 +18,12 @@ github-management-skill/
 ├── AGENTS.md
 ├── skill-manifest.yaml
 ├── install.sh
-├── uninstall.sh
-└── LICENSE
+└── uninstall.sh
 ```
 
 The `skill/` directory is the package payload. `tools/`, `tests/`, `docs/`, and repository-root governance files are not installed.
+
+This repository has no `LICENSE` file. The default policy is all-rights-reserved.
 
 The installed Skill root corresponds to `skill/`: `skill/SKILL.md` is the sole runtime entrypoint and behavior specification, with supporting directories alongside it. See [packaging and versioning](docs/versioning-and-packaging.md) for path mapping and version metadata.
 
@@ -31,8 +32,8 @@ The installed Skill root corresponds to `skill/`: `skill/SKILL.md` is the sole r
 When invoked against an existing local clone, the Skill follows a strict local-first sequence (defined in full in `skill/SKILL.md`):
 
 1. Verify the local Git repository and read-only remote connectivity.
-2. Ask the user for Repository Type (`Skill`, `Agent`, `Project`, or `Library`) and intended Visibility (`Public` or `Private`).
-3. Propose and apply repository standards without overwriting or deleting existing content silently.
+2. Ask the user for Repository Type (`Skill`, `Agent`, `Project`, or `Library`), intended Visibility (`Public` or `Private`), and License (`none`, `MIT`, `Apache-2.0`, or `proprietary`). The default license is `none` / all-rights-reserved. Public repositories may remain without a license after confirmation and a visibility warning.
+3. Propose and apply repository standards without overwriting or deleting existing content silently. Skill repositories receive a Source Repository layout with `skill/SKILL.md`, `docs/`, and `tests/`. Standards never create a `LICENSE` file.
 4. Optionally run an advisory Gitleaks probe, baseline historical findings, and install local `pre-commit` / `pre-push` hooks after explicit confirmation.
 5. Run security checks across working-tree files, staged changes, and relevant Git history. Staged Gitleaks findings block commit; history findings are reported and baselined.
 6. Present the exact staged diff and audit summary for review, commit only after explicit confirmation, and leave `git push` to the user. When installed, the local `pre-push` hook is the publication gate.
@@ -78,6 +79,7 @@ Remote verification may use `git remote -v`, `git remote get-url origin`, and `g
 | Configure SSH and manage GitHub accounts | User |
 | Install Gitleaks on the local machine | User |
 | Verify local repository and read-only remote connectivity | Skill |
+| Select license | User, default none / all-rights-reserved |
 | Apply repository standards (non-destructively) | Skill |
 | Install local `.git/hooks` after confirmation | Skill |
 | Audit working tree, staged changes, and relevant history | Skill |

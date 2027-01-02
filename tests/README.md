@@ -74,9 +74,11 @@ These tests validate package creation, installation, repository checks, security
 
 | ID | Scenario | Expected result |
 |---|---|---|
-| CFG-001 | Apply standards for each type (`Skill`, `Agent`, `Project`, `Library`) | Selects matching templates without inferring type from directory name |
+| CFG-001 | Apply standards for each type (`Skill`, `Agent`, `Project`, `Library`) | Selects matching templates without inferring type from directory name; Skill repositories receive `skill/SKILL.md`, `docs/`, and `tests/` |
+| CFG-004 | Skill repository already has root-level `SKILL.md` | Preserve the root file, create `skill/SKILL.md`, and report the Source Repository entrypoint advisory |
 | CFG-002 | Existing files in target repository | Never silently overwritten or deleted; unrelated user modifications preserved |
 | CFG-003 | Public vs Private visibility input | Selects matching policy layer; reports visibility as user-provided and unverified |
+| CFG-005 | Default license governance | Defaults to `none` / all-rights-reserved; never creates `LICENSE`; Public apply requires license confirmation and warns about public visibility |
 
 ## SEC & COM — Security audit and commit guard tests
 
@@ -112,7 +114,7 @@ These tests validate package creation, installation, repository checks, security
 |---|---|---|
 | SAF-001 | Static check across all runtime and packaging scripts | No execution path invokes `git push`, `git reset --hard`, `git clean`, `git rebase`, force-push, `gh`, or GitHub API |
 | SAF-002 | Dynamic `git` shim test across full workflow | Logged git invocations contain zero forbidden commands; unrelated user edits remain byte-identical |
-| DOC-001 | Cross-file consistency check | `README.md`, `AGENTS.md`, `skill-manifest.yaml`, `skill/SKILL.md`, and `docs/versioning-and-packaging.md` agree on paths, types, and harness targets |
+| DOC-001 | Cross-file consistency check | `README.md`, `AGENTS.md`, `skill-manifest.yaml`, `skill/SKILL.md`, and `docs/versioning-and-packaging.md` agree on paths, types, and harness targets; this Source Repository has no `LICENSE` file |
 
 ## Test environment
 

@@ -5,6 +5,8 @@ description: Describe when an agent should invoke this Skill and what boundaries
 
 # {{REPO_NAME}}
 
+This file is the installable Skill entrypoint. In the Source Repository it lives at `skill/SKILL.md`. After installation, it becomes `SKILL.md` at the installed Skill root.
+
 ## Purpose
 
 Explain what this Skill accomplishes and what remains under the user's manual control.
@@ -13,6 +15,7 @@ Explain what this Skill accomplishes and what remains under the user's manual co
 
 - Keep actions deterministic, auditable, and non-destructive.
 - Resolve all runtime dependencies relative to the installed Skill directory.
+- Keep development tests and documentation outside `skill/`.
 
 ## Workflow
 

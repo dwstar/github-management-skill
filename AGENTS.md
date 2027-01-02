@@ -17,9 +17,10 @@ github-management-skill/
 ├── AGENTS.md                       # Coding-agent instructions
 ├── skill-manifest.yaml             # Package contents and version manifest
 ├── install.sh
-├── uninstall.sh
-└── LICENSE
+└── uninstall.sh
 ```
+
+This Source Repository has no `LICENSE` file. The default policy is all-rights-reserved unless a license is later selected explicitly.
 
 ### `skill/` — installable Skill package
 
@@ -42,7 +43,7 @@ Contains design decisions, architecture notes, packaging/versioning documentatio
 
 ### Repository root — project governance
 
-Contains README, AGENTS, Manifest, installer/uninstaller, and LICENSE. These describe, validate, or distribute the Skill; they are not part of the installed Skill payload.
+Contains README, AGENTS, Manifest, and installer/uninstaller. These describe, validate, or distribute the Skill; they are not part of the installed Skill payload.
 
 ## 2. Skill Dependency Placement Rule
 

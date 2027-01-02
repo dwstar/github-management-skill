@@ -14,6 +14,8 @@ Standardize and security-check an existing local Git repository across repositor
 - Project
 - Library
 
+The default license is none. Unless the user explicitly selects otherwise, the repository remains all-rights-reserved and no `LICENSE` file is created.
+
 Responsibilities are strictly limited to local repository verification, standards configuration, security auditing, and user-approved commits. GitHub account management, remote creation, cloning, and pushing remain under the user's control.
 
 ## 2. Operating Principles
@@ -36,8 +38,9 @@ Follow these principles at all times:
 
 - Verify the local Git repository, branch, working tree, and existing commits.
 - Inspect Git remote configuration and verify connectivity using read-only Git operations.
-- Identify Repository Type and user-provided Visibility as separate inputs.
+- Identify Repository Type, user-provided Visibility, and License as separate inputs.
 - Propose and apply repository standards using Skill-maintained templates where appropriate.
+- Keep the default license at none / all-rights-reserved unless the user explicitly selects another allowed license.
 - Run advisory Gitleaks probe checks, history baseline scans, staged Gitleaks gates, and local hook installation.
 - Audit working-tree files, staged changes, tracked sensitive files, and relevant Git history.
 - Present a full review summary and create a Git commit after explicit user approval.
@@ -65,6 +68,7 @@ Before modifying a repository, establish:
 | Repository Path | Local path of the cloned repository |
 | Repository Type | `Skill`, `Agent`, `Project`, or `Library` |
 | Visibility | `Public` or `Private` (user-provided policy input) |
+| License | `none`, `MIT`, `Apache-2.0`, or `proprietary`. Default is `none` |
 | Remote | Expected GitHub SSH remote URL |
 | Commit Intent | Whether the user wants to create a commit |
 
@@ -128,17 +132,44 @@ Ask the user to select `Public` or `Private` to determine which security policie
 
 The Skill does not change remote visibility. If remote visibility cannot be independently verified, explicitly state that the selected visibility is user-provided and unverified. Apply stricter security requirements for `Public` repositories.
 
+### Step 4a: Identify License
+
+Ask the user to select a license. Allowed values are `none`, `MIT`, `Apache-2.0`, and `proprietary`. The default is `none`, which means all-rights-reserved.
+
+Rules:
+
+- Require an explicit license selection. Do not infer a license from repository type, visibility, or an existing public remote.
+- Do not create, overwrite, or delete a `LICENSE` file automatically.
+- If the user selects `none`, leave the repository without a `LICENSE` file unless one already exists. Preserve an existing `LICENSE` and report it.
+- If the user selects `MIT`, `Apache-2.0`, or `proprietary`, do not generate legal license text. Ask the user to add the `LICENSE` file themselves if they want that selection published.
+- Public repositories may remain without a license. Warn that public visibility makes the contents viewable, but `none` grants no reuse rights.
+- For `Public` visibility, obtain explicit license confirmation before applying standards.
+
 ### Step 5: Configure Repository Standards
 
-Preview proposed standard files first with `scripts/apply_standards.py --repo <target_repo> --type <type> --visibility <visibility> --json`, then pass `--apply` only after showing the proposed additions.
+Preview proposed standard files first with `scripts/apply_standards.py --repo <target_repo> --type <type> --visibility <visibility> --license <license> --json`, then pass `--apply` only after showing the proposed additions. For `Public` visibility, also pass `--confirm-license` after the user confirms the license choice.
 
 Skill-maintained templates:
 
 - Common: `templates/common/gitignore.tmpl`, `templates/common/README.md.tmpl`
-- Skill: `templates/skill/SKILL.md.tmpl`, `templates/skill/AGENTS.md.tmpl`
+- Skill: `templates/skill/README.md.tmpl`, `templates/skill/AGENTS.md.tmpl`, `templates/skill/SKILL.md.tmpl`, `templates/skill/docs-README.md.tmpl`, `templates/skill/tests-README.md.tmpl`
 - Agent: `templates/agent/AGENTS.md.tmpl`
 - Project: `templates/project/AGENTS.md.tmpl`
 - Library: `templates/library/AGENTS.md.tmpl`
+
+Skill repositories are Source Repositories. Applying Skill standards creates this layout when the files are missing:
+
+```text
+<target_repo>/
+├── skill/SKILL.md
+├── tests/README.md
+├── docs/README.md
+├── README.md
+├── AGENTS.md
+└── .gitignore
+```
+
+The installable entrypoint is `skill/SKILL.md`. Do not create a root-level `SKILL.md` for Skill repositories. Do not create a `LICENSE` file as part of repository standards.
 
 Rules:
 
@@ -146,6 +177,8 @@ Rules:
 - Show proposed changes before applying them.
 - Preserve unrelated user modifications.
 - Do not copy this Skill's management scripts or policies into the target repository unless explicitly requested.
+- If a Skill repository already has a root-level `SKILL.md`, preserve it and report that the Source Repository entrypoint belongs at `skill/SKILL.md`.
+- Never treat a missing `LICENSE` as a standards failure. Default remains none / all-rights-reserved.
 
 ### Step 5a: Advisory Probe and History Baseline
 
@@ -211,7 +244,7 @@ If a blocking finding is discovered:
 
 Present a clear summary before asking for commit approval:
 
-- Repository path, type, selected visibility (explicitly noted as user-provided and unverified), and remote URL.
+- Repository path, type, selected visibility (explicitly noted as user-provided and unverified), selected license and license policy, and remote URL.
 - Added, modified, and deleted files.
 - Security audit findings and classification counts.
 - Exact staged contents and proposed commit message.
@@ -246,7 +279,7 @@ Follow the layered security policies inside the installed Skill directory:
 - `policies/base.md`
 - `policies/public.md`
 - `policies/private.md`
-- `policies/rules.json`
+- `policies/rules.json` (`repository_governance.license`)
 
 Gitleaks and hook runtime files:
 
@@ -285,6 +318,7 @@ All Skill runtime dependencies (policies, scripts, and templates) are packaged f
 | Manage GitHub accounts | User |
 | Verify local repository | Skill |
 | Verify remote connectivity (read-only) | Skill |
+| Select license | User, default none / all-rights-reserved |
 | Apply repository standards | Skill |
 | Probe / history baseline | Skill |
 | Install local hooks | Skill, with explicit approval |

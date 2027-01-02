@@ -1,4 +1,4 @@
-"""Automated tests for CFG-001..CFG-003, DOC-001, and full offline end-to-end workflow."""
+"""Automated tests for CFG-001..CFG-005, DOC-001, and full offline end-to-end workflow."""
 
 from __future__ import annotations
 
@@ -86,6 +86,8 @@ class TestStandardsAndDocumentation(unittest.TestCase):
         visibility: str,
         *,
         apply: bool = False,
+        license_value: str | None = None,
+        confirm_license: bool | None = None,
         script_path: Path = APPLY_STANDARDS,
     ) -> subprocess.CompletedProcess[str]:
         cmd = [
@@ -99,8 +101,19 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             visibility,
             "--json",
         ]
+        if license_value is not None:
+            cmd.extend(["--license", license_value])
         if apply:
             cmd.append("--apply")
+            should_confirm = (
+                confirm_license
+                if confirm_license is not None
+                else visibility.lower() == "public"
+            )
+            if should_confirm:
+                cmd.append("--confirm-license")
+        elif confirm_license:
+            cmd.append("--confirm-license")
         return subprocess.run(cmd, env=_git_env(), capture_output=True, text=True, check=False)
 
     def test_cfg_001_type_selection_never_inferred_from_directory_name(self) -> None:
@@ -123,6 +136,9 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             self.assertFalse((repo / "README.md").exists())
             self.assertFalse((repo / "AGENTS.md").exists())
             self.assertFalse((repo / "SKILL.md").exists())
+            self.assertFalse((repo / "skill").exists())
+            self.assertFalse((repo / "docs").exists())
+            self.assertFalse((repo / "tests").exists())
 
             # Apply mode creates expected standard files only
             app = self._run_standards(repo, repo_type, "Public", apply=True)
@@ -132,12 +148,26 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             self.assertTrue((repo / ".gitignore").is_file())
             self.assertTrue((repo / "README.md").is_file())
             self.assertTrue((repo / "AGENTS.md").is_file())
-            self.assertEqual((repo / "SKILL.md").is_file(), expects_skill_md)
+            self.assertFalse((repo / "LICENSE").exists())
+            self.assertEqual(app_data["license"], "none")
+            self.assertEqual(app_data["license_policy"], "all-rights-reserved")
+            self.assertEqual(app_data["license_file_action"], "do_not_create")
+            self.assertFalse((repo / "SKILL.md").exists())
+            self.assertEqual((repo / "skill" / "SKILL.md").is_file(), expects_skill_md)
+            self.assertEqual((repo / "docs" / "README.md").is_file(), expects_skill_md)
+            self.assertEqual((repo / "tests" / "README.md").is_file(), expects_skill_md)
             self.assertIn(agents_marker, (repo / "AGENTS.md").read_text(encoding="utf-8"))
+            if expects_skill_md:
+                self.assertIn("skill/SKILL.md", app_data["created_files"])
+                self.assertIn("docs/README.md", app_data["created_files"])
+                self.assertIn("tests/README.md", app_data["created_files"])
+                self.assertIn("Source Repository", (repo / "AGENTS.md").read_text(encoding="utf-8"))
 
             # Never copies Skill's own management scripts or policies into target repo
             self.assertFalse((repo / "policies").exists())
             self.assertFalse((repo / "scripts").exists())
+            self.assertFalse((repo / "skill" / "scripts").exists())
+            self.assertFalse((repo / "skill" / "policies").exists())
 
     def test_cfg_002_existing_files_and_user_modifications_never_overwritten(self) -> None:
         repo = self._init_cloned_repo("preserve-existing")
@@ -159,6 +189,25 @@ class TestStandardsAndDocumentation(unittest.TestCase):
         self.assertEqual(hashlib.sha256(readme.read_bytes()).hexdigest(), readme_hash)
         self.assertEqual(hashlib.sha256(custom_note.read_bytes()).hexdigest(), note_hash)
 
+    def test_cfg_004_skill_source_layout_preserves_root_skill_md(self) -> None:
+        repo = self._init_cloned_repo("legacy-skill-root")
+        root_skill = repo / "SKILL.md"
+        root_skill.write_text("# Legacy root SKILL.md\nDo not move.\n", encoding="utf-8")
+        root_hash = hashlib.sha256(root_skill.read_bytes()).hexdigest()
+
+        proc = self._run_standards(repo, "Skill", "Public", apply=True)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        data = json.loads(proc.stdout)
+
+        self.assertTrue((repo / "skill" / "SKILL.md").is_file())
+        self.assertTrue((repo / "docs" / "README.md").is_file())
+        self.assertTrue((repo / "tests" / "README.md").is_file())
+        self.assertEqual(hashlib.sha256(root_skill.read_bytes()).hexdigest(), root_hash)
+        self.assertTrue(
+            any("skill/SKILL.md" in item for item in data["advisories"]),
+            msg=data["advisories"],
+        )
+
     def test_cfg_003_visibility_policy_selection_and_unverified_disclosure(self) -> None:
         repo = self._init_cloned_repo("vis-check")
 
@@ -179,6 +228,71 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             priv["applicable_policies"],
             ["policies/base.md", "policies/private.md", "policies/rules.json"],
         )
+
+    def test_cfg_005_default_license_is_none_and_public_requires_confirmation(self) -> None:
+        repo = self._init_cloned_repo("license-default")
+
+        preview = json.loads(self._run_standards(repo, "Project", "Public").stdout)
+        self.assertEqual(preview["license"], "none")
+        self.assertEqual(preview["license_source"], "default")
+        self.assertEqual(preview["license_policy"], "all-rights-reserved")
+        self.assertFalse(preview["license_file_present"])
+        self.assertEqual(preview["license_file_action"], "do_not_create")
+        self.assertTrue(preview["license_confirmation_required"])
+        self.assertEqual(
+            preview["allowed_licenses"],
+            ["none", "MIT", "Apache-2.0", "proprietary"],
+        )
+        self.assertTrue(
+            any("all-rights-reserved" in item for item in preview["advisories"]),
+            msg=preview["advisories"],
+        )
+        self.assertTrue(
+            any("Public visibility" in item for item in preview["advisories"]),
+            msg=preview["advisories"],
+        )
+        self.assertFalse((repo / "LICENSE").exists())
+
+        blocked = self._run_standards(
+            repo, "Project", "Public", apply=True, confirm_license=False
+        )
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn("confirm", blocked.stderr.lower())
+        self.assertFalse((repo / "README.md").exists())
+        self.assertFalse((repo / "LICENSE").exists())
+
+        applied = self._run_standards(
+            repo, "Project", "Public", apply=True, license_value="none", confirm_license=True
+        )
+        self.assertEqual(applied.returncode, 0, msg=applied.stderr)
+        applied_data = json.loads(applied.stdout)
+        self.assertEqual(applied_data["license"], "none")
+        self.assertEqual(applied_data["license_source"], "user-provided")
+        self.assertTrue(applied_data["license_confirmed"])
+        self.assertFalse((repo / "LICENSE").exists())
+        self.assertNotIn("LICENSE", applied_data["created_files"])
+
+        selected = json.loads(
+            self._run_standards(
+                repo, "Project", "Private", license_value="Apache-2.0"
+            ).stdout
+        )
+        self.assertEqual(selected["license"], "Apache-2.0")
+        self.assertEqual(selected["license_policy"], "Apache-2.0")
+        self.assertFalse((repo / "LICENSE").exists())
+        self.assertTrue(
+            any("does not generate legal license text" in item for item in selected["advisories"]),
+            msg=selected["advisories"],
+        )
+
+        existing = repo / "LICENSE"
+        existing.write_text("Existing license text\n", encoding="utf-8")
+        preserved = json.loads(
+            self._run_standards(repo, "Project", "Private", apply=True).stdout
+        )
+        self.assertTrue(preserved["license_file_present"])
+        self.assertEqual(preserved["license_file_action"], "preserve_existing")
+        self.assertEqual(existing.read_text(encoding="utf-8"), "Existing license text\n")
 
     def test_doc_001_cross_file_consistency_and_links(self) -> None:
         manifest = load_manifest_file(REPO_ROOT / "skill-manifest.yaml")
@@ -232,8 +346,11 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             "templates/githooks/pre-commit.tmpl",
             "templates/githooks/pre-push.tmpl",
             "templates/common/README.md.tmpl",
+            "templates/skill/README.md.tmpl",
             "templates/skill/SKILL.md.tmpl",
             "templates/skill/AGENTS.md.tmpl",
+            "templates/skill/docs-README.md.tmpl",
+            "templates/skill/tests-README.md.tmpl",
             "templates/agent/AGENTS.md.tmpl",
             "templates/project/AGENTS.md.tmpl",
             "templates/library/AGENTS.md.tmpl",
@@ -242,6 +359,13 @@ class TestStandardsAndDocumentation(unittest.TestCase):
 
         # Governance rule check
         self.assertIn("skill-manifest.yaml", agents)
+
+        # This Source Repository follows the default no-license policy
+        self.assertFalse((REPO_ROOT / "LICENSE").exists())
+        self.assertIn("all-rights-reserved", readme)
+        self.assertNotIn("└── LICENSE", readme)
+        self.assertNotIn("└── LICENSE", agents)
+        self.assertNotIn("and `LICENSE`", packaging_doc)
 
     def test_end_to_end_installed_offline_full_workflow(self) -> None:
         """Install full Skill, delete copied Source Repo, and run Steps 1->2->5->6->8 offline."""
@@ -278,10 +402,23 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             script_path=installed / "scripts" / "apply_standards.py",
         )
         self.assertEqual(p5.returncode, 0, msg=p5.stderr)
-        self.assertTrue((target_repo / "SKILL.md").is_file())
+        self.assertTrue((target_repo / "skill" / "SKILL.md").is_file())
+        self.assertFalse((target_repo / "SKILL.md").exists())
+        self.assertFalse((target_repo / "LICENSE").exists())
+        self.assertTrue((target_repo / "docs" / "README.md").is_file())
+        self.assertTrue((target_repo / "tests" / "README.md").is_file())
 
         # Stage generated standard files
-        _git(target_repo, "add", ".gitignore", "README.md", "AGENTS.md", "SKILL.md")
+        _git(
+            target_repo,
+            "add",
+            ".gitignore",
+            "README.md",
+            "AGENTS.md",
+            "skill/SKILL.md",
+            "docs/README.md",
+            "tests/README.md",
+        )
 
         # Step 6: Security audit + approval token
         p6 = subprocess.run(
