@@ -33,7 +33,7 @@ When invoked against an existing local clone, the Skill follows a strict local-f
 
 1. Verify the local Git repository and read-only remote connectivity.
 2. Ask the user for Repository Type (`Skill`, `Agent`, `Project`, or `Library`), intended Visibility (`Public` or `Private`), and License (`none`, `MIT`, `Apache-2.0`, or `proprietary`). The default license is `none` / all-rights-reserved. Public repositories may remain without a license after confirmation and a visibility warning.
-3. Propose and apply repository standards without overwriting or deleting existing content silently. Skill repositories receive a Source Repository layout with `skill/SKILL.md`, `docs/`, and `tests/`. Standards never create a `LICENSE` file.
+3. Propose and apply repository standards without overwriting or deleting existing content silently. Skill repositories receive a Source Repository layout with `skill/SKILL.md`, `docs/`, `tests/`, `skill-manifest.yaml`, `install.sh`, `uninstall.sh`, and `tools/`. Standards never create a `LICENSE` file.
 4. Optionally run an advisory Gitleaks probe, baseline historical findings, and install local `pre-commit` / `pre-push` hooks after explicit confirmation.
 5. Run security checks across working-tree files, staged changes, and relevant Git history. Staged Gitleaks findings block commit; history findings are reported and baselined.
 6. Present the exact staged diff and audit summary for review, commit only after explicit confirmation, and leave `git push` to the user. When installed, the local `pre-push` hook is the publication gate.

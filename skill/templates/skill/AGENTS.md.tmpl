@@ -6,20 +6,28 @@ This repository is the Source Repository and development home of one installable
 
 ```text
 {{REPO_NAME}}/
-├── skill/          # Installable Skill package
-│   └── SKILL.md    # Skill entrypoint
-├── tests/          # Development/test-only material
-├── docs/           # Development and project documentation
-├── README.md       # Repository overview and user guide
-└── AGENTS.md       # Coding-agent instructions
+├── skill/               # Installable Skill package
+│   └── SKILL.md         # Skill entrypoint
+├── tools/               # Development/install-time builder and validator
+├── tests/               # Development/test-only material
+├── docs/                # Development and project documentation
+├── README.md            # Repository overview and user guide
+├── AGENTS.md            # Coding-agent instructions
+├── skill-manifest.yaml  # Package contents and version manifest
+├── install.sh
+└── uninstall.sh
 ```
 
 A `LICENSE` file is optional. The default is no license and all rights reserved unless the user explicitly selects otherwise.
 
 - `skill/SKILL.md` is the Skill entrypoint.
 - Put runtime scripts, policies, and templates under `skill/` when the Skill needs them.
+- `skill-manifest.yaml` is the single source of truth for the installable package.
+- `install.sh` and `uninstall.sh` install or remove the package; they must derive the file set from the Manifest.
+- `tools/` holds packaging, validation, and installation helpers and is never installed.
 - `tests/` and `docs/` are development-only and are not installed.
 - Repository-root files describe, validate, or distribute the Skill; they are not the installed Skill payload.
+- A newly generated package starts as `draft`. Do not treat it as a published release.
 - The installed Skill must work without access to the Source Repository.
 - Ensure the installed Skill resolves dependencies relative to its own installation directory.
 - Validate packaging, permissions, and safety boundaries before every release.

@@ -13,17 +13,31 @@ Describe the purpose, scope, and main usage of `{{REPO_NAME}}`.
 {{REPO_NAME}}/
 ├── skill/          # Installable Skill package
 │   └── SKILL.md
+├── tools/          # Development/install-time builder and validator
 ├── tests/          # Development/test-only material
 ├── docs/           # Development and project documentation
 ├── README.md
-└── AGENTS.md
+├── AGENTS.md
+├── skill-manifest.yaml
+├── install.sh
+└── uninstall.sh
 ```
 
-The `skill/` directory is the package payload. `tests/`, `docs/`, and repository-root governance files are not installed. A `LICENSE` file is optional; the default is no license and all rights reserved.
+The `skill/` directory is the package payload. `tools/`, `tests/`, `docs/`, and repository-root governance files are not installed. A `LICENSE` file is optional; the default is no license and all rights reserved.
 
 ## Getting Started
 
 Document prerequisites, local setup, and verification commands here.
+
+Preview and install this Skill from the Source Repository:
+
+```bash
+./install.sh --dry-run --allow-draft
+./install.sh --allow-draft
+./uninstall.sh
+```
+
+A newly generated package starts as `draft`. Normal installation rejects draft packages unless `--allow-draft` is passed.
 
 ## Safety and Contribution Notes
 

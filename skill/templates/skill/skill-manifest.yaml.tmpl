@@ -1,0 +1,121 @@
+manifest_schema_version: "1.0"
+
+skill:
+  name: {{REPO_NAME}}
+  # Version of the installable Skill package, not the Source Repository.
+  version: "0.1.0"
+  release_status: "draft"
+  entrypoint: "skill/SKILL.md"
+
+package:
+  # All packaged files must reside under source_root.
+  # When copied into target_directory, the source_root prefix is stripped
+  # while preserving relative paths within source_root.
+  source_root: "skill"
+  strip_source_root: true
+  preserve_relative_paths: true
+  target_directory: "~/.dwstar/skills/{{REPO_NAME}}"
+
+  # Approved directories are automatic inclusion zones after validation.
+  include_directories:
+    - "skill/scripts"
+    - "skill/policies"
+    - "skill/templates"
+
+  # Explicit standalone package entrypoint.
+  include_files:
+    - "skill/SKILL.md"
+
+  # Patterns match normalized POSIX paths relative to the repository root.
+  # Reject rules are always evaluated before exclude rules.
+  reject_precedence_over_exclude: true
+
+  exclude:
+    - "skill/**/.DS_Store"
+    - "skill/**/*.tmp"
+    - "skill/**/*.log"
+    - "skill/**/.gitkeep"
+    - "skill/**/__pycache__/**"
+
+  # Unsafe content causes packaging to fail; it is never silently omitted.
+  reject:
+    - "**/.env"
+    - "**/.env.*"
+    - "**/*.pem"
+    - "**/*.key"
+    - "**/*.p12"
+    - "**/*.pfx"
+    - "**/id_rsa"
+    - "**/id_ed25519"
+
+  reject_symlinks: true
+  reject_paths_outside_source: true
+  reject_unknown_file_types: true
+  fail_on_missing_files: true
+
+  # Explicit allowlist for file types permitted inside the Skill package.
+  # Extensionless files and unlisted extensions fail validation.
+  allowed_file_extensions:
+    default:
+      - ".md"
+    by_directory:
+      skill/scripts:
+        - ".sh"
+        - ".py"
+      skill/policies:
+        - ".md"
+        - ".json"
+      skill/templates:
+        - ".tmpl"
+
+installation:
+  method: "copy"
+  include_only_manifest_entries: true
+  # Single builder-generated metadata file written to target_directory
+  # to record package version, status, and installed file checksums.
+  generated_metadata_file: ".skill-package-meta.json"
+  overwrite_existing: false
+  reject_draft_by_default: true
+  validate_entrypoint: true
+  validate_skill_dependencies: true
+  source_repository_is_installed_package: false
+
+harnesses:
+  codex:
+    enabled: true
+    link_name: "{{REPO_NAME}}"
+    target: "~/.agents/skills/{{REPO_NAME}}"
+  cursor:
+    enabled: true
+    link_name: "{{REPO_NAME}}"
+    target: "~/.cursor/skills/{{REPO_NAME}}"
+  claude:
+    enabled: true
+    link_name: "{{REPO_NAME}}"
+    target: "~/.claude/skills/{{REPO_NAME}}"
+
+validation:
+  required_files:
+    - "skill/SKILL.md"
+  required_directories:
+    - "skill/scripts"
+    - "skill/policies"
+    - "skill/templates"
+  approved_skill_roots:
+    - "skill/scripts"
+    - "skill/policies"
+    - "skill/templates"
+  reject_absolute_paths: true
+  reject_parent_traversal: true
+  verify_relative_dependencies: true
+  # Relative path prefixes inside the installed Skill root that are validated
+  # against the packaged file set when referenced by Skill files.
+  dependency_reference_prefixes:
+    - "scripts/"
+    - "policies/"
+    - "templates/"
+  verify_file_permissions: true
+  forbid_group_or_world_writable: true
+  executable_script_directories:
+    - "skill/scripts"
+  verify_manifest_is_installer_source_of_truth: true

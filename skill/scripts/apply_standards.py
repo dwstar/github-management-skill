@@ -38,8 +38,17 @@ TYPE_TEMPLATE_MAP: dict[str, list[tuple[str, str]]] = {
         ("README.md", "templates/skill/README.md.tmpl"),
         ("AGENTS.md", "templates/skill/AGENTS.md.tmpl"),
         ("skill/SKILL.md", "templates/skill/SKILL.md.tmpl"),
+        ("skill/scripts/.gitkeep", "templates/skill/gitkeep.tmpl"),
+        ("skill/policies/.gitkeep", "templates/skill/gitkeep.tmpl"),
+        ("skill/templates/.gitkeep", "templates/skill/gitkeep.tmpl"),
         ("docs/README.md", "templates/skill/docs-README.md.tmpl"),
         ("tests/README.md", "templates/skill/tests-README.md.tmpl"),
+        ("skill-manifest.yaml", "templates/skill/skill-manifest.yaml.tmpl"),
+        ("install.sh", "templates/skill/install.sh.tmpl"),
+        ("uninstall.sh", "templates/skill/uninstall.sh.tmpl"),
+        ("tools/harness_manager.py", "templates/skill/tools/harness_manager.py.tmpl"),
+        ("tools/package_builder.py", "templates/skill/tools/package_builder.py.tmpl"),
+        ("tools/manifest_parser.py", "templates/skill/tools/manifest_parser.py.tmpl"),
     ],
     "agent": [
         (".gitignore", "templates/common/gitignore.tmpl"),
@@ -283,7 +292,7 @@ def configure_standards(
             # Exclusive creation guarantees an existing file can never be overwritten
             with open(dest, "x", encoding="utf-8") as fh:
                 fh.write(rendered)
-            os.chmod(dest, 0o644)
+            os.chmod(dest, 0o755 if dest.suffix == ".sh" else 0o644)
             created_files.append(target_rel)
             action = "created"
         else:

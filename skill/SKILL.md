@@ -152,7 +152,7 @@ Preview proposed standard files first with `scripts/apply_standards.py --repo <t
 Skill-maintained templates:
 
 - Common: `templates/common/gitignore.tmpl`, `templates/common/README.md.tmpl`
-- Skill: `templates/skill/README.md.tmpl`, `templates/skill/AGENTS.md.tmpl`, `templates/skill/SKILL.md.tmpl`, `templates/skill/docs-README.md.tmpl`, `templates/skill/tests-README.md.tmpl`
+- Skill: `templates/skill/README.md.tmpl`, `templates/skill/AGENTS.md.tmpl`, `templates/skill/SKILL.md.tmpl`, `templates/skill/docs-README.md.tmpl`, `templates/skill/tests-README.md.tmpl`, `templates/skill/skill-manifest.yaml.tmpl`, `templates/skill/install.sh.tmpl`, `templates/skill/uninstall.sh.tmpl`, `templates/skill/gitkeep.tmpl`, `templates/skill/tools/harness_manager.py.tmpl`, `templates/skill/tools/package_builder.py.tmpl`, `templates/skill/tools/manifest_parser.py.tmpl`
 - Agent: `templates/agent/AGENTS.md.tmpl`
 - Project: `templates/project/AGENTS.md.tmpl`
 - Library: `templates/library/AGENTS.md.tmpl`
@@ -162,14 +162,25 @@ Skill repositories are Source Repositories. Applying Skill standards creates thi
 ```text
 <target_repo>/
 ├── skill/SKILL.md
+├── skill/scripts/.gitkeep
+├── skill/policies/.gitkeep
+├── skill/templates/.gitkeep
+├── tools/harness_manager.py
+├── tools/package_builder.py
+├── tools/manifest_parser.py
 ├── tests/README.md
 ├── docs/README.md
 ├── README.md
 ├── AGENTS.md
+├── skill-manifest.yaml
+├── install.sh
+├── uninstall.sh
 └── .gitignore
 ```
 
 The installable entrypoint is `skill/SKILL.md`. Do not create a root-level `SKILL.md` for Skill repositories. Do not create a `LICENSE` file as part of repository standards.
+
+Skill standards include the target repository's own install and uninstall files. A newly generated package starts as `draft` at version `0.1.0`. These packaging files belong to the target Skill Source Repository. They are not a copy of this Skill's runtime scripts or policies.
 
 Rules:
 

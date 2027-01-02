@@ -139,6 +139,9 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             self.assertFalse((repo / "skill").exists())
             self.assertFalse((repo / "docs").exists())
             self.assertFalse((repo / "tests").exists())
+            self.assertFalse((repo / "install.sh").exists())
+            self.assertFalse((repo / "uninstall.sh").exists())
+            self.assertFalse((repo / "tools").exists())
 
             # Apply mode creates expected standard files only
             app = self._run_standards(repo, repo_type, "Public", apply=True)
@@ -156,18 +159,32 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             self.assertEqual((repo / "skill" / "SKILL.md").is_file(), expects_skill_md)
             self.assertEqual((repo / "docs" / "README.md").is_file(), expects_skill_md)
             self.assertEqual((repo / "tests" / "README.md").is_file(), expects_skill_md)
+            self.assertEqual((repo / "install.sh").is_file(), expects_skill_md)
+            self.assertEqual((repo / "uninstall.sh").is_file(), expects_skill_md)
+            self.assertEqual((repo / "skill-manifest.yaml").is_file(), expects_skill_md)
+            self.assertEqual((repo / "tools" / "harness_manager.py").is_file(), expects_skill_md)
             self.assertIn(agents_marker, (repo / "AGENTS.md").read_text(encoding="utf-8"))
             if expects_skill_md:
                 self.assertIn("skill/SKILL.md", app_data["created_files"])
                 self.assertIn("docs/README.md", app_data["created_files"])
                 self.assertIn("tests/README.md", app_data["created_files"])
+                self.assertIn("install.sh", app_data["created_files"])
+                self.assertIn("uninstall.sh", app_data["created_files"])
+                self.assertTrue((repo / "install.sh").stat().st_mode & 0o111)
+                self.assertTrue((repo / "uninstall.sh").stat().st_mode & 0o111)
                 self.assertIn("Source Repository", (repo / "AGENTS.md").read_text(encoding="utf-8"))
+                self.assertTrue((repo / "skill" / "scripts").is_dir())
+                self.assertTrue((repo / "skill" / "policies").is_dir())
+                self.assertTrue((repo / "skill" / "templates").is_dir())
+            else:
+                self.assertFalse((repo / "skill" / "scripts").exists())
+                self.assertFalse((repo / "skill" / "policies").exists())
 
             # Never copies Skill's own management scripts or policies into target repo
             self.assertFalse((repo / "policies").exists())
             self.assertFalse((repo / "scripts").exists())
-            self.assertFalse((repo / "skill" / "scripts").exists())
-            self.assertFalse((repo / "skill" / "policies").exists())
+            self.assertFalse((repo / "skill" / "scripts" / "gitleaks_scan.py").exists())
+            self.assertFalse((repo / "skill" / "policies" / "rules.json").exists())
 
     def test_cfg_002_existing_files_and_user_modifications_never_overwritten(self) -> None:
         repo = self._init_cloned_repo("preserve-existing")
@@ -294,6 +311,58 @@ class TestStandardsAndDocumentation(unittest.TestCase):
         self.assertEqual(preserved["license_file_action"], "preserve_existing")
         self.assertEqual(existing.read_text(encoding="utf-8"), "Existing license text\n")
 
+    def test_cfg_006_generated_skill_install_and_uninstall_preview(self) -> None:
+        repo = self._init_cloned_repo("generated-skill")
+        proc = self._run_standards(repo, "Skill", "Private", apply=True)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+
+        self.assertTrue((repo / "install.sh").is_file())
+        self.assertTrue((repo / "uninstall.sh").is_file())
+        self.assertTrue((repo / "skill-manifest.yaml").is_file())
+        self.assertTrue((repo / "tools" / "harness_manager.py").is_file())
+        self.assertTrue((repo / "tools" / "package_builder.py").is_file())
+        self.assertTrue((repo / "tools" / "manifest_parser.py").is_file())
+        self.assertTrue((repo / "install.sh").stat().st_mode & 0o111)
+        self.assertTrue((repo / "uninstall.sh").stat().st_mode & 0o111)
+
+        manifest_text = (repo / "skill-manifest.yaml").read_text(encoding="utf-8")
+        self.assertIn('name: generated-skill', manifest_text)
+        self.assertIn('release_status: "draft"', manifest_text)
+        self.assertNotIn("{{REPO_NAME}}", manifest_text)
+
+        fake_home = self.tmp_path / "generated-skill-home"
+        fake_home.mkdir()
+        preview = subprocess.run(
+            [
+                str(repo / "install.sh"),
+                "--dry-run",
+                "--allow-draft",
+                "--home",
+                str(fake_home),
+                "--json",
+            ],
+            env=_git_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(preview.returncode, 0, msg=preview.stderr)
+        preview_data = json.loads(preview.stdout)
+        self.assertEqual(preview_data["skill_name"], "generated-skill")
+        self.assertEqual(preview_data["release_status"], "draft")
+        self.assertIn("SKILL.md", preview_data["files"])
+        self.assertFalse((fake_home / ".dwstar" / "skills" / "generated-skill").exists())
+
+        blocked = subprocess.run(
+            [str(repo / "install.sh"), "--home", str(fake_home)],
+            env=_git_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn("draft", (blocked.stderr + blocked.stdout).lower())
+
     def test_doc_001_cross_file_consistency_and_links(self) -> None:
         manifest = load_manifest_file(REPO_ROOT / "skill-manifest.yaml")
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
@@ -351,6 +420,13 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             "templates/skill/AGENTS.md.tmpl",
             "templates/skill/docs-README.md.tmpl",
             "templates/skill/tests-README.md.tmpl",
+            "templates/skill/skill-manifest.yaml.tmpl",
+            "templates/skill/install.sh.tmpl",
+            "templates/skill/uninstall.sh.tmpl",
+            "templates/skill/gitkeep.tmpl",
+            "templates/skill/tools/harness_manager.py.tmpl",
+            "templates/skill/tools/package_builder.py.tmpl",
+            "templates/skill/tools/manifest_parser.py.tmpl",
             "templates/agent/AGENTS.md.tmpl",
             "templates/project/AGENTS.md.tmpl",
             "templates/library/AGENTS.md.tmpl",
@@ -407,6 +483,9 @@ class TestStandardsAndDocumentation(unittest.TestCase):
         self.assertFalse((target_repo / "LICENSE").exists())
         self.assertTrue((target_repo / "docs" / "README.md").is_file())
         self.assertTrue((target_repo / "tests" / "README.md").is_file())
+        self.assertTrue((target_repo / "install.sh").is_file())
+        self.assertTrue((target_repo / "uninstall.sh").is_file())
+        self.assertTrue((target_repo / "skill-manifest.yaml").is_file())
 
         # Stage generated standard files
         _git(
@@ -416,8 +495,17 @@ class TestStandardsAndDocumentation(unittest.TestCase):
             "README.md",
             "AGENTS.md",
             "skill/SKILL.md",
+            "skill/scripts/.gitkeep",
+            "skill/policies/.gitkeep",
+            "skill/templates/.gitkeep",
             "docs/README.md",
             "tests/README.md",
+            "skill-manifest.yaml",
+            "install.sh",
+            "uninstall.sh",
+            "tools/harness_manager.py",
+            "tools/package_builder.py",
+            "tools/manifest_parser.py",
         )
 
         # Step 6: Security audit + approval token

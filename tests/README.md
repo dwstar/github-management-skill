@@ -74,7 +74,8 @@ These tests validate package creation, installation, repository checks, security
 
 | ID | Scenario | Expected result |
 |---|---|---|
-| CFG-001 | Apply standards for each type (`Skill`, `Agent`, `Project`, `Library`) | Selects matching templates without inferring type from directory name; Skill repositories receive `skill/SKILL.md`, `docs/`, and `tests/` |
+| CFG-001 | Apply standards for each type (`Skill`, `Agent`, `Project`, `Library`) | Selects matching templates without inferring type from directory name; Skill repositories receive `skill/SKILL.md`, `docs/`, `tests/`, `install.sh`, `uninstall.sh`, `skill-manifest.yaml`, and `tools/` |
+| CFG-006 | Generated Skill install and uninstall files | Skill standards create executable `install.sh` / `uninstall.sh`; a draft package can be previewed with `--allow-draft` |
 | CFG-004 | Skill repository already has root-level `SKILL.md` | Preserve the root file, create `skill/SKILL.md`, and report the Source Repository entrypoint advisory |
 | CFG-002 | Existing files in target repository | Never silently overwritten or deleted; unrelated user modifications preserved |
 | CFG-003 | Public vs Private visibility input | Selects matching policy layer; reports visibility as user-provided and unverified |
